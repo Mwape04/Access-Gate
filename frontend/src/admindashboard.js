@@ -4,11 +4,7 @@ import {
   addNetwork,
   deleteNetwork,
   fetchConnectionLogs,
-  logConnectionAttempt,
   fetchNetworks,
-  getAuthorizedUsers,
-  addAuthorizedUser,
-  deleteAuthorizedUser,
 } from './api';
 import ChartsSection from './components/ChartsSection';
 
@@ -25,8 +21,6 @@ const AdminDashboard = ({ wifiNetworks, setWifiNetworks }) => {
     successful: 0,
     failed: 0,
   });
-  const [authorizedUsers, setAuthorizedUsers] = useState([]);
-  const [newUserEmail, setNewUserEmail] = useState("");
   const [isLoading, setIsLoading] = useState({
     add: false,
     delete: false,
@@ -54,7 +48,7 @@ const AdminDashboard = ({ wifiNetworks, setWifiNetworks }) => {
     loadNetworks();
   }, [setWifiNetworks]);
 
-  // Auto-refresh logs
+  // Auto-refresh logs every 3 seconds
   useEffect(() => {
     const loadLogs = async () => {
       if (isLoading.logs) return;
@@ -72,19 +66,6 @@ const AdminDashboard = ({ wifiNetworks, setWifiNetworks }) => {
     loadLogs();
     const interval = setInterval(loadLogs, 3000);
     return () => clearInterval(interval);
-  }, []);
-
-  // Fetch authorized users
-  useEffect(() => {
-    const loadAuthorizedUsers = async () => {
-      try {
-        const users = await getAuthorizedUsers();
-        setAuthorizedUsers(users);
-      } catch (error) {
-        setNotification({ type: 'error', message: 'Failed to load authorized users' });
-      }
-    };
-    loadAuthorizedUsers();
   }, []);
 
   // Add Wi-Fi network
@@ -147,38 +128,6 @@ const AdminDashboard = ({ wifiNetworks, setWifiNetworks }) => {
     }
   };
 
-  // Add authorized user
-  const handleAddUser = async (e) => {
-    e.preventDefault();
-    if (newUserEmail && !authorizedUsers.some(user => user.email === newUserEmail)) {
-      setIsLoading(prev => ({ ...prev, add: true }));
-      try {
-        const addedUser = await addAuthorizedUser({ email: newUserEmail });
-        setAuthorizedUsers([...authorizedUsers, addedUser]);
-        setNewUserEmail("");
-        setNotification({ type: 'success', message: 'User added successfully!' });
-      } catch (error) {
-        setNotification({ type: 'error', message: 'Failed to add user' });
-      } finally {
-        setIsLoading(prev => ({ ...prev, add: false }));
-      }
-    }
-  };
-
-  // Remove authorized user
-  const handleDeleteUser = async (id) => {
-    setIsLoading(prev => ({ ...prev, delete: true }));
-    try {
-      await deleteAuthorizedUser(id);
-      setAuthorizedUsers(prev => prev.filter(user => user._id !== id));
-      setNotification({ type: 'success', message: 'User removed successfully!' });
-    } catch (error) {
-      setNotification({ type: 'error', message: 'Failed to remove user' });
-    } finally {
-      setIsLoading(prev => ({ ...prev, delete: false }));
-    }
-  };
-
   // Logout
   const handleLogout = () => navigate("/");
 
@@ -206,7 +155,9 @@ const AdminDashboard = ({ wifiNetworks, setWifiNetworks }) => {
       <NotificationComponent />
       <div style={styles.header}>
         <h1>Wi-Fi Access Control Dashboard</h1>
-        <button onClick={handleLogout} style={styles.logoutButton}>Logout</button>
+        <button onClick={handleLogout} style={styles.logoutButton}>
+          Logout
+        </button>
       </div>
 
       <div style={styles.content}>
@@ -299,41 +250,17 @@ const AdminDashboard = ({ wifiNetworks, setWifiNetworks }) => {
           </ul>
         </div>
 
-        {/* Authorized Users */}
+        {/* Access Policy */}
         <div style={styles.section}>
-          <h2>🔐 Authorized Users</h2>
-          <p>Only these emails can access the Wi-Fi:</p>
-          <form onSubmit={handleAddUser} style={styles.form}>
-            <input
-              type="email"
-              placeholder="Add authorized email"
-              value={newUserEmail}
-              onChange={(e) => setNewUserEmail(e.target.value)}
-              style={styles.input}
-              required
-            />
-            <button
-              type="submit"
-              style={styles.addButton}
-              disabled={isLoading.add}
-            >
-              {isLoading.add ? 'Adding...' : 'Add User'}
-            </button>
-          </form>
-
+          <h2>🔐 Access Policy</h2>
+          <p>
+            Users can connect to a Wi-Fi network if their email matches the department domain.
+          </p>
           <ul style={styles.list}>
-            {authorizedUsers.map((user) => (
-              <li key={user._id} style={styles.listItem}>
-                <span>{user.email}</span>
-                <button
-                  onClick={() => handleDeleteUser(user._id)}
-                  style={styles.deleteButton}
-                  disabled={isLoading.delete}
-                >
-                  {isLoading.delete ? 'Removing...' : 'Remove'}
-                </button>
-              </li>
-            ))}
+            <li style={styles.listItem}>✅ <strong>@cs.unza.zm</strong> → CS Wi-Fi</li>
+            <li style={styles.listItem}>✅ <strong>@eng.unza.zm</strong> → Engineering Wi-Fi</li>
+            <li style={styles.listItem}>✅ <strong>@hss.unza.zm</strong> → Humanities Wi-Fi</li>
+            <li style={styles.listItem}>❌ <strong>@gmail.com</strong> → Blocked</li>
           </ul>
         </div>
 
@@ -354,21 +281,34 @@ const AdminDashboard = ({ wifiNetworks, setWifiNetworks }) => {
                   </tr>
                 </thead>
                 <tbody>
-                  {connectionLogs.map((log, index) => (
-                    <tr key={index}>
-                      <td>{log.network}</td>
-                      <td>{log.userEmail}</td>
-                      <td>{new Date(log.createdAt).toLocaleString()}</td>
-                      <td>
-                        <span style={{
-                          color: log.status === 'success' ? 'green' : 'red',
-                          fontWeight: 'bold'
-                        }}>
-                          {log.status}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
+                  {connectionLogs.map((log, index) => {
+                    const now = Date.now();
+                    const logTime = new Date(log.createdAt).getTime();
+                    const diffInMinutes = Math.floor((now - logTime) / 60000);
+                    let timeAgo;
+                    if (diffInMinutes < 1) timeAgo = 'Just now';
+                    else if (diffInMinutes === 1) timeAgo = '1 min ago';
+                    else timeAgo = `${diffInMinutes} mins ago`;
+
+                    return (
+                      <tr key={index}>
+                        <td>{log.network}</td>
+                        <td>{log.userEmail}</td>
+                        <td>
+                          <div>{new Date(log.createdAt).toLocaleString()}</div>
+                          <small style={{ color: '#666' }}>{timeAgo}</small>
+                        </td>
+                        <td>
+                          <span style={{
+                            color: log.status === 'success' ? 'green' : 'red',
+                            fontWeight: 'bold'
+                          }}>
+                            {log.status}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             ) : (
@@ -376,7 +316,47 @@ const AdminDashboard = ({ wifiNetworks, setWifiNetworks }) => {
             )}
           </div>
 
-          {/* ✅ Clear All Logs Button */}
+          {/* ✅ CSV Export Button */}
+          <button
+            onClick={() => {
+              const headers = ['Wi-Fi', 'Email', 'Time', 'Status'];
+              const csvContent = [
+                headers.join(','),
+                ...connectionLogs.map(log => {
+                  const time = new Date(log.createdAt).toLocaleString();
+                  return [
+                    `"${log.network}"`,
+                    `"${log.userEmail}"`,
+                    `"${time}"`,
+                    `"${log.status}"`
+                  ].join(',');
+                })
+              ].join('\n');
+
+              const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.setAttribute('download', `access-logs-${new Date().toISOString().split('T')[0]}.csv`);
+              document.body.appendChild(a);
+              a.click();
+              document.body.removeChild(a);
+            }}
+            style={{
+              padding: '0.5rem 1rem',
+              backgroundColor: '#28a745',
+              color: 'white',
+              border: 'none',
+              borderRadius: '4px',
+              cursor: 'pointer',
+              marginTop: '1rem',
+              fontSize: '0.9rem'
+            }}
+          >
+            📥 Export Logs as CSV
+          </button>
+
+          {/* Clear All Logs Button */}
           <button
             onClick={async () => {
               if (window.confirm("Are you sure you want to clear all logs?")) {
@@ -407,7 +387,7 @@ const AdminDashboard = ({ wifiNetworks, setWifiNetworks }) => {
         </div>
 
         {/* Charts */}
-        <ChartsSection logs={connectionLogs} />
+      <ChartsSection logs={connectionLogs} height={220} />
       </div>
     </div>
   );

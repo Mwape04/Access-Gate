@@ -24,14 +24,14 @@ exports.connectionLogs = async (req, res) => {
 
     // ✅ Block if domain doesn't match — AND LOG IT
     if (domain !== wifi.departmentDomain) {
-      const log = new ConnectionLog({
+      const blockedLog = new ConnectionLog({ // ✅ Use 'blockedLog'
         network,
         userEmail,
         status: 'failed',
         department: domain,
         reason: 'wrong_department'
       });
-      await log.save(); // 🔥 This saves the log
+      await blockedLog.save(); // ✅ Save with new name
 
       return res.status(403).json({
         message: `Access denied: You must use a @${wifi.departmentDomain} email for this network.`
@@ -39,21 +39,21 @@ exports.connectionLogs = async (req, res) => {
     }
 
     // ✅ If domain matches → success
-    const log = new ConnectionLog({
+    const successLog = new ConnectionLog({ // ✅ Use 'successLog'
       network,
       userEmail,
       status: 'success',
       department: domain
     });
 
-    const savedLog = await log.save();
+    const savedLog = await successLog.save();
 
     res.status(201).json({
       ...savedLog.toObject(),
       message: 'Access granted'
     });
   } catch (error) {
-    console.error('Error saving log:', error);
+    console.error('Error saving log:', error); // 🔥 Check terminal for this!
     res.status(500).json({ message: 'Server error' });
   }
 };
@@ -64,6 +64,7 @@ exports.getLogs = async (req, res) => {
     const logs = await ConnectionLog.find().sort({ createdAt: -1 });
     res.status(200).json(logs);
   } catch (error) {
+    console.error('Error fetching logs:', error);
     res.status(500).json({ message: 'Fetch failed' });
   }
 };
@@ -74,6 +75,7 @@ exports.clearLogs = async (req, res) => {
     await ConnectionLog.deleteMany({});
     res.json({ message: 'All logs cleared' });
   } catch (error) {
+    console.error('Error clearing logs:', error);
     res.status(500).json({ message: 'Clear failed' });
   }
 };

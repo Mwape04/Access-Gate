@@ -55,8 +55,10 @@ const AdminDashboard = ({ wifiNetworks, setWifiNetworks }) => {
       setIsLoading(prev => ({ ...prev, logs: true }));
       try {
         const logs = await fetchConnectionLogs();
-        setConnectionLogs(logs);
+        console.log("✅ Admin: Fetched logs:", logs); // 🔥 Debug
+        setConnectionLogs([...logs]); // ✅ Force new array
       } catch (error) {
+        console.error("❌ Admin: Failed to load logs", error);
         setNotification({ type: 'error', message: 'Failed to load logs' });
       } finally {
         setIsLoading(prev => ({ ...prev, logs: false }));
@@ -122,7 +124,7 @@ const AdminDashboard = ({ wifiNetworks, setWifiNetworks }) => {
       });
 
       const updatedLogs = await fetchConnectionLogs();
-      setConnectionLogs(updatedLogs);
+      setConnectionLogs([...updatedLogs]); // ✅ Force update
     } catch (error) {
       console.error("Failed to test connection:", error);
     }
@@ -316,7 +318,7 @@ const AdminDashboard = ({ wifiNetworks, setWifiNetworks }) => {
             )}
           </div>
 
-          {/* ✅ CSV Export Button */}
+          {/* CSV Export */}
           <button
             onClick={() => {
               const headers = ['Wi-Fi', 'Email', 'Time', 'Status'];
@@ -356,14 +358,12 @@ const AdminDashboard = ({ wifiNetworks, setWifiNetworks }) => {
             📥 Export Logs as CSV
           </button>
 
-          {/* Clear All Logs Button */}
+          {/* Clear All Logs */}
           <button
             onClick={async () => {
               if (window.confirm("Are you sure you want to clear all logs?")) {
                 try {
-                  const res = await fetch('http://localhost:5000/api/logs/clear', {
-                    method: 'DELETE'
-                  });
+                  const res = await fetch('http://localhost:5000/api/logs/clear', { method: 'DELETE' });
                   const data = await res.json();
                   setNotification({ type: 'success', message: data.message });
                   setConnectionLogs([]); // Clear UI
@@ -387,13 +387,12 @@ const AdminDashboard = ({ wifiNetworks, setWifiNetworks }) => {
         </div>
 
         {/* Charts */}
-      <ChartsSection logs={connectionLogs} height={220} />
+        <ChartsSection logs={connectionLogs} />
       </div>
     </div>
   );
 };
 
-// Styles (unchanged)
 const styles = {
   container: { minHeight: "100vh", backgroundColor: "#f8f9fa", fontFamily: "Arial, sans-serif" },
   header: { backgroundColor: "#343a40", color: "white", padding: "1rem 2rem", display: "flex", justifyContent: "space-between", alignItems: "center" },

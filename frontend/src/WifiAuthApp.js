@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { fetchConnectionLogs } from './api'; // We keep this for refresh
+import { fetchConnectionLogs } from './api';
 
 const WifiAuthApp = ({ wifiNetworks, handleAdminAccess, setConnectionLogs }) => {
   const [step, setStep] = useState("wifiList");
@@ -7,7 +7,6 @@ const WifiAuthApp = ({ wifiNetworks, handleAdminAccess, setConnectionLogs }) => 
   const [passwordInput, setPasswordInput] = useState("");
   const [emailInput, setEmailInput] = useState("");
 
-  // Handle connecting to a Wi-Fi network
   const handleConnect = (wifi) => {
     if (!wifi.departmentDomain) {
       alert(`❌ This network is misconfigured. Contact admin.`);
@@ -17,10 +16,8 @@ const WifiAuthApp = ({ wifiNetworks, handleAdminAccess, setConnectionLogs }) => 
     setStep("password");
   };
 
-  // Step 1: Enter Wi-Fi password
   const handlePasswordSubmit = (e) => {
     e.preventDefault();
-    
     if (!selectedWifi) {
       alert("No network selected.");
       return;
@@ -34,7 +31,6 @@ const WifiAuthApp = ({ wifiNetworks, handleAdminAccess, setConnectionLogs }) => 
     setPasswordInput("");
   };
 
-  // Step 2: Enter email and verify with backend
   const handleEmailSubmit = async (e) => {
     e.preventDefault();
     const email = emailInput.trim();
@@ -44,17 +40,7 @@ const WifiAuthApp = ({ wifiNetworks, handleAdminAccess, setConnectionLogs }) => 
       return;
     }
 
-    const domain = email.split('@')[1]?.toLowerCase();
-    const expectedDomain = selectedWifi.departmentDomain;
-
-    if (!domain || domain !== expectedDomain) {
-      alert(`❌ Access denied: You must use a @${expectedDomain} email to connect.`);
-      setEmailInput("");
-      return;
-    }
-
     try {
-      // ✅ Send to backend
       const response = await fetch('http://localhost:5000/api/logs', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -73,10 +59,9 @@ const WifiAuthApp = ({ wifiNetworks, handleAdminAccess, setConnectionLogs }) => 
         alert(`❌ ${data.message || 'Access denied'}`);
       }
 
-      // ✅ Refresh logs — this ensures admin sees the new log
       const logs = await fetchConnectionLogs();
       if (typeof setConnectionLogs === 'function') {
-        setConnectionLogs(logs); // Update admin dashboard
+        setConnectionLogs(logs);
       }
 
     } catch (err) {
@@ -107,10 +92,7 @@ const WifiAuthApp = ({ wifiNetworks, handleAdminAccess, setConnectionLogs }) => 
                     Domain: <strong>{wifi.departmentDomain || 'Not set'}</strong>
                   </small>
                 </div>
-                <button 
-                  onClick={() => handleConnect(wifi)} 
-                  style={styles.button}
-                >
+                <button onClick={() => handleConnect(wifi)} style={styles.button}>
                   Connect
                 </button>
               </li>
@@ -178,7 +160,6 @@ const WifiAuthApp = ({ wifiNetworks, handleAdminAccess, setConnectionLogs }) => 
   );
 };
 
-// Styles (unchanged)
 const styles = {
   container: {
     minHeight: "100vh",
@@ -192,7 +173,7 @@ const styles = {
     backgroundColor: "#fff",
     padding: "2rem",
     borderRadius: "12px",
-    boxShadow: "0 0 12px rgba(0, 0, 0, 0.1)",
+    boxShadow: "0 0 12px rgba(0,0,0,0.1)",
     width: "90%",
     maxWidth: "400px",
     textAlign: "center",

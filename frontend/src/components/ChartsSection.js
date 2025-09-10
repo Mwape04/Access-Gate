@@ -10,7 +10,6 @@ import {
   Legend,
 } from 'chart.js';
 
-// Register required components
 ChartJS.register(CategoryScale, LinearScale, BarElement, ArcElement, Tooltip, Legend);
 
 const ChartsSection = ({ logs }) => {
@@ -49,72 +48,42 @@ const ChartsSection = ({ logs }) => {
     ],
   };
 
-  // Chart options (with better responsiveness)
-  const commonOptions = {
-    responsive: true,
-    maintainAspectRatio: false, // Allows height control
-    plugins: {
-      legend: {
-        position: 'top',
-      },
-      tooltip: {
-        enabled: true,
-      },
-    },
-  };
-
   return (
     <div style={styles.container}>
       <h2 style={styles.title}>📊 Analytics</h2>
 
       {/* Bar Chart */}
       <div style={styles.chart}>
-        <h3 style={styles.chartTitle}>Connections by Network</h3>
-        <div style={styles.chartWrapper}>
-          <Bar data={barData} options={commonOptions} />
-        </div>
+        <h3>Connections by Network</h3>
+        <Bar data={barData} options={{ responsive: true, maintainAspectRatio: false }} height={200} />
       </div>
 
       {/* Pie Chart */}
       <div style={styles.chart}>
-        <h3 style={styles.chartTitle}>Status Distribution</h3>
-        <div style={styles.chartWrapper}>
-          <Pie data={pieData} options={commonOptions} />
-        </div>
+        <h3>Status Distribution</h3>
+        <Pie data={pieData} options={{ responsive: true, maintainAspectRatio: false }} height={200} />
       </div>
     </div>
   );
 };
 
-// ✅ Styles: Controlled height, clean spacing
+// Styles
 const styles = {
   container: {
     marginTop: '2rem',
     padding: '1.5rem',
     backgroundColor: 'white',
     borderRadius: '8px',
-    boxShadow: '0 2px 4px rgba(0, 0, 0, 0.1)',
+    boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
   },
   title: {
     textAlign: 'center',
     marginBottom: '1.5rem',
     color: '#333',
-    fontSize: '1.5rem',
-  },
-  chartTitle: {
-    margin: '0 0 0.5rem 0',
-    fontSize: '1.1rem',
-    color: '#333',
   },
   chart: {
     marginBottom: '2rem',
-    height: '200px', // ✅ Perfect height — not too big, not too small
-  },
-  chartWrapper: {
-    width: '100%',
-    height: '160px', // ✅ Inner wrapper for chart content
-    display: 'flex',
-    alignItems: 'center',
+    height: '220px', // Container height
   },
 };
 

@@ -7,6 +7,7 @@ const WifiAuthApp = ({ wifiNetworks, handleAdminAccess, setConnectionLogs }) => 
   const [passwordInput, setPasswordInput] = useState("");
   const [emailInput, setEmailInput] = useState("");
 
+  // Handle connecting to Wi-Fi
   const handleConnect = (wifi) => {
     if (!wifi.departmentDomain) {
       alert(`❌ This network is misconfigured. Contact admin.`);
@@ -16,6 +17,7 @@ const WifiAuthApp = ({ wifiNetworks, handleAdminAccess, setConnectionLogs }) => 
     setStep("password");
   };
 
+  // Step 1: Enter password
   const handlePasswordSubmit = (e) => {
     e.preventDefault();
     if (!selectedWifi) {
@@ -31,16 +33,27 @@ const WifiAuthApp = ({ wifiNetworks, handleAdminAccess, setConnectionLogs }) => 
     setPasswordInput("");
   };
 
+  // Step 2: Submit email to backend
   const handleEmailSubmit = async (e) => {
     e.preventDefault();
-    const email = emailInput.trim();
+    const email = emailInput.trim().toLowerCase(); // Normalize
 
     if (!email) {
       alert("Please enter your email.");
       return;
     }
 
+    // Basic email format check
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      alert("❌ Invalid email format.");
+      setEmailInput("");
+      return;
+    }
+
     try {
+      console.log('📤 Sending connection attempt:', { network: selectedWifi.name, userEmail: email });
+
       const response = await fetch('http://localhost:5000/api/logs', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -51,6 +64,7 @@ const WifiAuthApp = ({ wifiNetworks, handleAdminAccess, setConnectionLogs }) => 
       });
 
       const data = await response.json();
+      console.log('📩 Response:', data);
 
       if (response.ok) {
         alert(`✅ Welcome! Connected to ${selectedWifi.name}`);
@@ -59,13 +73,14 @@ const WifiAuthApp = ({ wifiNetworks, handleAdminAccess, setConnectionLogs }) => 
         alert(`❌ ${data.message || 'Access denied'}`);
       }
 
+      // Refresh logs in admin dashboard
       const logs = await fetchConnectionLogs();
       if (typeof setConnectionLogs === 'function') {
         setConnectionLogs(logs);
       }
 
     } catch (err) {
-      console.error("Connection error:", err);
+      console.error("🚨 Connection error:", err);
       alert('❌ Connection failed. Please try again.');
     }
 
@@ -160,6 +175,7 @@ const WifiAuthApp = ({ wifiNetworks, handleAdminAccess, setConnectionLogs }) => 
   );
 };
 
+// Styles
 const styles = {
   container: {
     minHeight: "100vh",

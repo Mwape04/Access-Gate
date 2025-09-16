@@ -29,35 +29,77 @@ exports.connectionLogs = async (req, res) => {
     }
 
     console.log('🌐 Expected domain:', wifi.departmentDomain);
-    console.log('📧 User domain:', domain);
+console.log('📧 User domain:', domain); // ✅ Fixed: was "console = domain"
 
-    // ✅ Block if domain doesn't match — AND LOG IT
-    if (domain !== wifi.departmentDomain) {
-  console.log('❌ Blocking user:', userEmail, 'for wrong domain');
+// ✅ Block if domain doesn't match
+if (domain !== wifi.departmentDomain) {
+      console.log('❌ Blocking user:', userEmail, 'for wrong domain');
 
-  const blockedLog = new ConnectionLog({
-    network,
-    userEmail,
-    status: 'failed',
-    department: domain,
-    reason: 'wrong_department'
-  });
+      const blockedLog = new ConnectionLog({
+        network,
+        userEmail,
+        status: 'failed',
+        department: domain,
+        reason: 'wrong_department'
+      });
 
-  try {
-    await blockedLog.save();
-    console.log('✅ FAILED LOG SAVED:', blockedLog);
-  } catch (saveError) {
-    console.error('❌ FAILED TO SAVE FAILED ATTEMPT:', saveError);
-    // Still deny access, even if log failed
-  }
+      try {
+        await blockedLog.save();
+        console.log('✅ FAILED LOG SAVED:', blockedLog);
+      } catch (saveError) {
+        console.error('❌ FAILED TO SAVE FAILED ATTEMPT:', saveError);
+      }
 
-  return res.status(403).json({
-    message: `Access denied: You must use a @${wifi.departmentDomain} email for this network.`
-  });
-}
+      return res.status(403).json({
+        message: `Access denied: You must use a @${wifi.departmentDomain} email for this network.`
+      });
+    }
 
-    // ✅ If domain matches → success
-    console.log('✅ Domain match! Granting access...');
+    // 🔐 DEPARTMENT-SPECIFIC EMAIL VALIDATION
+    let isValidFormat = false;
+
+    if (domain === 'cs.unza.zm') {
+      // ✅ CS: Allows letters and dots only (e.g., mwape.marion@cs.unza.zm)
+      const csPattern = /^[a-zA-Z]+\.[a-zA-Z]+@cs\.unza\.zm$/;
+      isValidFormat = csPattern.test(userEmail);
+    } else if (domain === 'eng.unza.zm') {
+      // ✅ Engineering: Requires year (e.g., john2025@eng.unza.zm)
+      const engPattern = /^[a-zA-Z]+[0-9]{4}@eng\.unza\.zm$/;
+      isValidFormat = engPattern.test(userEmail);
+    } else if (domain === 'hss.unza.zm') {
+      // ✅ Humanities: Allows simple names (e.g., idah@hss.unza.zm)
+      const hssPattern = /^[a-zA-Z]+@hss\.unza\.zm$/;
+      isValidFormat = hssPattern.test(userEmail);
+    } else {
+      // ✅ Default: Only validate domain
+      isValidFormat = true;
+    }
+
+    if (!isValidFormat) {
+      console.log('❌ Blocking: email does not match department format:', userEmail);
+
+      const blockedLog = new ConnectionLog({
+        network,
+        userEmail,
+        status: 'failed',
+        department: domain,
+        reason: 'invalid_email_format'
+      });
+
+      try {
+        await blockedLog.save();
+        console.log('✅ INVALID FORMAT LOG SAVED:', blockedLog);
+      } catch (saveError) {
+        console.error('❌ FAILED TO SAVE LOG:', saveError);
+      }
+
+      return res.status(403).json({
+        message: `Access denied: Email must follow department format`
+      });
+    }
+
+    // ✅ If both domain and format are valid → success
+    console.log('✅ Domain and format match! Granting access...');
 
     const successLog = new ConnectionLog({
       network,
@@ -83,7 +125,7 @@ exports.connectionLogs = async (req, res) => {
 exports.getLogs = async (req, res) => {
   try {
     const logs = await ConnectionLog.find().sort({ createdAt: -1 });
-    console.log('📊 Fetched', logs.length, 'logs from database'); // 🔍 Confirm logs exist
+    console.log('📊 Fetched', logs.length, 'logs from database');
     res.status(200).json(logs);
   } catch (error) {
     console.error('❌ Error fetching logs:', error);
